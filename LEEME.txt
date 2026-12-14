@@ -1,0 +1,51 @@
+APP DE ENTRENAMIENTO - CÓMO PONERLA EN MARCHA
+=============================================
+
+ARCHIVOS
+  index.html          La app completa (diseño + lógica)
+  manifest.json       Hace que se pueda "instalar" en el celular
+  sw.js               Permite que abra sin internet
+  icon-192.png        Ícono de la app (cambialo por el escudo del club)
+  icon-512.png        Ícono grande
+  planilla-modelo.csv Planilla de ejemplo para importar en Google Sheets
+
+1) PERSONALIZAR (index.html)
+   - Bloque CONFIG: categorías, fecha del lunes de la Semana 1 y cantidad de semanas.
+   - Bloque :root (arriba): colores del club.
+   - Encabezado: nombre del club, "Pretemporada 2027" y el escudo.
+   - manifest.json: nombre y colores.
+
+2) PLANILLA PARA EL PF (Google Sheets)
+   - Crear una planilla nueva > Archivo > Importar > subir planilla-modelo.csv.
+   - Columnas: categoria, semana, dia, bloque, ejercicio, series, reps, notas, video
+     (la primera fila tiene que quedar exactamente así).
+   - Archivo > Compartir > Publicar en la web > elegir la hoja > formato
+     "Valores separados por comas (.csv)" > Publicar. Copiar el enlace.
+   - Pegar ese enlace en CONFIG.URL_PLANILLA dentro de index.html.
+   - Desde ahí, el PF solo edita la planilla. Los cambios tardan unos
+     minutos en verse (Google actualiza la versión publicada cada ~5 min).
+
+3) PUBLICAR GRATIS (GitHub Pages)
+   - Crear cuenta en github.com.
+   - New repository > nombre (ej: "juveniles") > Public > Create.
+   - "uploading an existing file" > arrastrar todos los archivos > Commit.
+   - Settings > Pages > Source: "Deploy from a branch" > Branch: main / root > Save.
+   - En 1-2 minutos queda en: https://TU-USUARIO.github.io/juveniles/
+
+4) COMPARTIR
+   - Mandar el enlace a los jugadores. Al abrirlo en el celular aparece
+     el aviso para agregarla a la pantalla de inicio.
+
+NOTA: la planilla publicada es pública (cualquiera con el enlace la ve).
+No pongas datos personales de los chicos ahí.
+
+5) BOTÓN "DESCARGAR APP"
+   - Solo funciona con la app publicada en internet (https), por ejemplo en
+     GitHub Pages. Abriendo el index.html desde la computadora no aparece.
+   - Chrome/Edge (Android y computadora): el botón abre la ventana
+     "Instalar la app". También aparece un ícono para instalar en la barra
+     de direcciones.
+   - iPhone: Apple no permite instalar con un botón; el botón muestra los
+     pasos (Compartir > Agregar a inicio).
+   - Para que Chrome la considere instalable necesita: manifest.json,
+     icon-192.png e icon-512.png, y sw.js. No borres esos archivos.

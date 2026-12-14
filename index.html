@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Club Ejemplo · Pretemporada</title>
+<meta name="claude:search" content="Ejemplo de app móvil de entrenamiento para un club deportivo juvenil. El jugador elige su categoría y la semana, y ve los ejercicios de cada día cargados por el preparador físico, con casillas para marcar lo que ya hizo. Encabezado negro con escudo, botones celestes y pestañas de semanas, al estilo de una web app instalable.">
+
+<!-- "Modo app" en iPhone y Android -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Club Ejemplo">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+
+<style>
+  /* ====== COLORES DEL CLUB: cambialos acá ====== */
+  :root {
+    --primario: #5BB8F5;     /* celeste */
+    --oscuro:   #0A0A0A;     /* negro del encabezado */
+    --fondo:    #F4F5F7;
+    --tarjeta:  #FFFFFF;
+    --texto:    #111111;
+    --suave:    #6B7280;
+    --borde:    #E5E7EB;
+    --ok:       #22A06B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--fondo); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--texto);
+    max-width: 520px; margin: 0 auto; min-height: 100vh;
+    background: #fff;
+    padding-bottom: 96px;
+  }
+
+  /* Encabezado */
+  header {
+    background: var(--oscuro); color: #fff;
+    padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 4px solid var(--primario);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .escudo { width: 46px; height: 46px; border-radius: 50%; background: #fff; flex-shrink: 0; display:grid; place-items:center; }
+  .titulos { flex: 1; min-width: 0; }
+  .titulos h1 { font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
+  .titulos p { font-size: 13px; color: #B5B5B5; }
+  .selector {
+    appearance: none; -webkit-appearance: none;
+    background: var(--primario) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23111'/%3E%3C/svg%3E") no-repeat right 14px center;
+    border: 0; border-radius: 999px; padding: 10px 32px 10px 16px;
+    font-weight: 700; font-size: 15px; color: #111; cursor: pointer;
+  }
+
+  /* Pestañas de semanas */
+  .semanas { display: flex; gap: 8px; overflow-x: auto; padding: 14px 16px 4px; scrollbar-width: none; }
+  .semanas::-webkit-scrollbar { display: none; }
+  .semanas button {
+    flex-shrink: 0; border: 1px solid #CFCFCF; background: #fff; border-radius: 999px;
+    padding: 10px 16px; font-size: 15px; font-weight: 600; cursor: pointer; color: #111;
+  }
+  .semanas button.activa { background: var(--primario); border-color: var(--primario); }
+
+  main { padding: 12px 16px; }
+  .rango { font-size: 19px; font-weight: 800; margin: 4px 0 12px; }
+  .vacio { background: #F1F1F1; border-radius: 14px; padding: 20px; text-align: center; color: var(--suave); }
+
+  /* Días y ejercicios */
+  .dia { border: 1px solid var(--borde); border-radius: 16px; margin-bottom: 12px; overflow: hidden; }
+  .dia summary {
+    list-style: none; cursor: pointer; padding: 14px 16px;
+    display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+  }
+  .dia summary::-webkit-details-marker { display: none; }
+  .dia summary .prog { font-size: 13px; font-weight: 600; color: var(--suave); }
+  .dia summary .prog.listo { color: var(--ok); }
+  .dia[open] summary { border-bottom: 1px solid var(--borde); }
+  .bloque { padding: 10px 16px 4px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; color: var(--primario); }
+  .ej { display: flex; gap: 12px; padding: 10px 16px; align-items: flex-start; }
+  .ej + .ej { border-top: 1px dashed var(--borde); }
+  .ej input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--ok); flex-shrink: 0; }
+  .ej .nombre { font-weight: 600; }
+  .ej.hecho .nombre { text-decoration: line-through; color: var(--suave); }
+  .ej .dosis { font-size: 14px; color: var(--texto); margin-top: 2px; }
+  .ej .nota { font-size: 13px; color: var(--suave); margin-top: 2px; }
+  .ej a { font-size: 13px; color: #1D7FC4; text-decoration: none; font-weight: 600; }
+
+  /* Botón inferior */
+  .abajo { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--borde); }
+  .abajo div { max-width: 488px; margin: 0 auto; }
+  .boton {
+    width: 100%; border: 0; border-radius: 14px; background: var(--primario);
+    padding: 16px; font-size: 16px; font-weight: 800; cursor: pointer; color: #111;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+
+  /* Aviso de instalar */
+  .instalar { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-end; z-index: 50; }
+  .instalar.visible { display: flex; }
+  .instalar .caja { background: #fff; width: 100%; max-width: 520px; margin: 0 auto; border-radius: 20px 20px 0 0; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); }
+  .instalar h2 { font-size: 20px; margin-bottom: 12px; }
+  .instalar ol { padding-left: 20px; line-height: 1.8; margin-bottom: 18px; }
+  .descargar {
+    position: fixed; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 20;
+    background: var(--oscuro); color: #fff; border: 0; border-radius: 999px;
+    padding: 12px 18px; font-size: 15px; font-weight: 700; cursor: pointer;
+    display: none; align-items: center; gap: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.25);
+  }
+  .descargar.visible { display: flex; }
+  .cargando { text-align: center; padding: 40px; color: var(--suave); }
+</style>
+</head>
+<body>
+
+<header>
+  <!-- Escudo: reemplazalo por <img src="escudo.png" width="40"> -->
+  <div class="escudo">
+    <svg width="34" height="34" viewBox="0 0 40 40"><path d="M20 3l14 5v11c0 9-6 15-14 18C12 34 6 28 6 19V8z" fill="#0A0A0A"/><path d="M20 8l9 3v8c0 6-4 10-9 12-5-2-9-6-9-12v-8z" fill="#5BB8F5"/><text x="20" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="#0A0A0A" font-family="sans-serif">CE</text></svg>
+  </div>
+  <div class="titulos">
+    <h1>Club Ejemplo</h1>
+    <p>Pretemporada 2027</p>
+  </div>
+  <select class="selector" id="categoria" aria-label="Categoría"></select>
+</header>
+
+<nav class="semanas" id="semanas"></nav>
+
+<main id="contenido"><div class="cargando">Cargando…</div></main>
+
+<div class="abajo"><div>
+  <button class="boton" id="btnHoy">⚡ Ir a hoy</button>
+</div></div>
+
+<button class="descargar" id="btnDescargar">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 17v3h16v-3"/></svg>
+  Descargar app
+</button>
+
+<div class="instalar" id="instalar">
+  <div class="caja">
+    <h2>Descargar app</h2>
+    <ol id="pasosInstalar"></ol>
+    <button class="boton" id="btnEntendido">Entendido</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   CONFIGURACIÓN: lo único que tenés que tocar
+   ========================================================= */
+const CONFIG = {
+  // Pegá acá el enlace CSV de tu Google Sheet publicada.
+  // Si lo dejás vacío, la app usa los datos de ejemplo de abajo.
+  URL_PLANILLA: "",
+
+  CATEGORIAS: ["M13", "M14", "M15", "M16", "M17"],
+
+  // Fecha del lunes de la Semana 1 (año-mes-día) y cuántas semanas hay
+  INICIO: "2026-12-14",
+  CANTIDAD_SEMANAS: 6,
+};
+
+/* Datos de ejemplo (mismo formato que las columnas de la planilla):
+   categoria | semana | dia | bloque | ejercicio | series | reps | notas | video */
+const DATOS_EJEMPLO = `categoria,semana,dia,bloque,ejercicio,series,reps,notas,video
+M13,1,Lunes,Entrada en calor,Movilidad de cadera,1,10 c/lado,,
+M13,1,Lunes,Entrada en calor,Skipping + taloneo,2,20 m,,
+M13,1,Lunes,Fuerza,Sentadilla con peso corporal,3,12,Bajar lento en 3 segundos,https://www.youtube.com/results?search_query=sentadilla+tecnica
+M13,1,Lunes,Fuerza,Flexiones de brazos,3,8-10,Apoyar rodillas si hace falta,
+M13,1,Lunes,Fuerza,Plancha frontal,3,30 s,,
+M13,1,Miércoles,Velocidad,Pasadas de 20 m,6,1,Pausa 1 min entre pasadas,
+M13,1,Miércoles,Velocidad,Cambios de dirección en zigzag,4,1,,
+M13,1,Miércoles,Vuelta a la calma,Elongación general,1,5 min,,
+M13,1,Viernes,Resistencia,Trote continuo,1,15 min,Ritmo en el que puedas hablar,
+M13,1,Viernes,Fuerza,Estocadas alternadas,3,10 c/pierna,,
+M13,1,Viernes,Fuerza,Puente de glúteos,3,15,,
+M13,2,Lunes,Fuerza,Sentadilla búlgara,3,8 c/pierna,,
+M13,2,Lunes,Fuerza,Remo con banda elástica,3,12,,
+M13,2,Miércoles,Velocidad,Pasadas de 30 m,6,1,Pausa 90 s,
+M13,2,Viernes,Resistencia,Intermitente 15-15,2,6 min,15 s rápido / 15 s trote,
+M14,1,Martes,Fuerza,Sentadilla goblet,4,10,,
+M14,1,Martes,Fuerza,Peso muerto rumano con mancuernas,3,10,Espalda recta,
+M14,1,Jueves,Velocidad,Arranques de 10 m,8,1,,
+M14,1,Sábado,Resistencia,Trote continuo,1,20 min,,
+`;
+
+/* =========================================================
+   De acá para abajo es la lógica de la app
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+let datos = [];
+let estado = { categoria: CONFIG.CATEGORIAS[0], semana: 1 };
+
+// Guardado local (categoría elegida y ejercicios tildados)
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const leer = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } };
+let hechos = leer("hechos", {});
+
+// Lee un CSV simple (soporta comillas)
+function leerCSV(texto) {
+  const filas = []; let fila = [], campo = "", comillas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (comillas) {
+      if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
+      else if (c === '"') comillas = false;
+      else campo += c;
+    } else if (c === '"') comillas = true;
+    else if (c === ",") { fila.push(campo); campo = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && texto[i + 1] === "\n") i++;
+      fila.push(campo); filas.push(fila); fila = []; campo = "";
+    } else campo += c;
+  }
+  if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+  const enc = filas.shift().map((h) => h.trim().toLowerCase());
+  return filas.filter((f) => f.some((x) => x.trim()))
+    .map((f) => Object.fromEntries(enc.map((h, i) => [h, (f[i] || "").trim()])));
+}
+
+// Fechas de cada semana
+function fechasSemana(n) {
+  const [a, m, d] = CONFIG.INICIO.split("-").map(Number);
+  const ini = new Date(a, m - 1, d + (n - 1) * 7);
+  const fin = new Date(a, m - 1, d + (n - 1) * 7 + 6);
+  return { ini, fin };
+}
+function textoRango(n) {
+  const { ini, fin } = fechasSemana(n);
+  const mes = (f) => f.toLocaleDateString("es", { month: "long" });
+  return ini.getMonth() === fin.getMonth()
+    ? `${ini.getDate()} al ${fin.getDate()} de ${mes(fin)}`
+    : `${ini.getDate()} de ${mes(ini)} al ${fin.getDate()} de ${mes(fin)}`;
+}
+function semanaDeHoy() {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  for (let n = 1; n <= CONFIG.CANTIDAD_SEMANAS; n++) {
+    const { ini, fin } = fechasSemana(n);
+    if (hoy >= ini && hoy <= fin) return n;
+  }
+  return 1;
+}
+const ORDEN_DIAS = ["lunes","martes","miércoles","miercoles","jueves","viernes","sábado","sabado","domingo"];
+const normal = (s) => s.toLowerCase();
+
+const escapar = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+// Dibuja la pantalla
+function dibujar() {
+  // Pestañas
+  $("semanas").innerHTML = "";
+  for (let n = 1; n <= CONFIG.CANTIDAD_SEMANAS; n++) {
+    const b = document.createElement("button");
+    b.textContent = `Semana ${n}`;
+    if (n === estado.semana) b.className = "activa";
+    b.onclick = () => { estado.semana = n; dibujar(); };
+    $("semanas").appendChild(b);
+  }
+  $("semanas").querySelector(".activa")?.scrollIntoView({ inline: "center", block: "nearest" });
+
+  const filas = datos.filter((f) => f.categoria === estado.categoria && Number(f.semana) === estado.semana);
+  let html = `<h2 class="rango">${textoRango(estado.semana)}</h2>`;
+
+  if (!filas.length) {
+    html += `<div class="vacio">Tu PF todavía no cargó esta semana.</div>`;
+    $("contenido").innerHTML = html; return;
+  }
+
+  // Agrupar por día
+  const dias = {};
+  filas.forEach((f, i) => { (dias[f.dia] ||= []).push({ ...f, id: `${f.categoria}-${f.semana}-${f.dia}-${f.ejercicio}` }); });
+  const nombres = Object.keys(dias).sort((a, b) => ORDEN_DIAS.indexOf(normal(a)) - ORDEN_DIAS.indexOf(normal(b)));
+  const hoyNombre = new Date().toLocaleDateString("es", { weekday: "long" });
+
+  nombres.forEach((dia) => {
+    const ejs = dias[dia];
+    const listos = ejs.filter((e) => hechos[e.id]).length;
+    const abierto = normal(dia) === normal(hoyNombre) || nombres.length === 1;
+    html += `<details class="dia" ${abierto ? "open" : ""}><summary>${escapar(dia)}
+      <span class="prog ${listos === ejs.length ? "listo" : ""}">${listos === ejs.length ? "✓ Completo" : `${listos}/${ejs.length}`}</span></summary>`;
+    let bloqueActual = null;
+    ejs.forEach((e) => {
+      if (e.bloque && e.bloque !== bloqueActual) { bloqueActual = e.bloque; html += `<div class="bloque">${escapar(e.bloque)}</div>`; }
+      const dosis = [e.series && `${e.series} series`, e.reps].filter(Boolean).join(" × ");
+      html += `<label class="ej ${hechos[e.id] ? "hecho" : ""}">
+        <input type="checkbox" data-id="${escapar(e.id)}" ${hechos[e.id] ? "checked" : ""}>
+        <div><div class="nombre">${escapar(e.ejercicio)}</div>
+        ${dosis ? `<div class="dosis">${escapar(dosis)}</div>` : ""}
+        ${e.notas ? `<div class="nota">${escapar(e.notas)}</div>` : ""}
+        ${e.video ? `<a href="${escapar(e.video)}" target="_blank" rel="noopener">▶ Ver video</a>` : ""}
+        </div></label>`;
+    });
+    html += `</details>`;
+  });
+  $("contenido").innerHTML = html;
+
+  $("contenido").querySelectorAll("input[type=checkbox]").forEach((c) => {
+    c.onchange = () => {
+      if (c.checked) hechos[c.dataset.id] = true; else delete hechos[c.dataset.id];
+      guardar("hechos", hechos);
+      const abiertos = [...document.querySelectorAll("details[open] summary")].map((s) => s.firstChild.textContent.trim());
+      dibujar();
+      document.querySelectorAll("details summary").forEach((s) => { if (abiertos.includes(s.firstChild.textContent.trim())) s.parentElement.open = true; });
+    };
+  });
+}
+
+// ===== Instalar como app ("Descargar app") =====
+// Chrome y Edge (Android y computadora) avisan que la app se puede instalar
+// con el evento "beforeinstallprompt". iPhone no lo tiene: ahí se muestran los pasos.
+let pedidoInstalar = null;
+const yaInstalada = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const esCelular = esIOS || /android/i.test(navigator.userAgent);
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();            // guardamos el pedido para lanzarlo con nuestro botón
+  pedidoInstalar = e;
+  $("btnDescargar").classList.add("visible");
+});
+window.addEventListener("appinstalled", () => {
+  pedidoInstalar = null;
+  $("btnDescargar").classList.remove("visible");
+});
+
+function mostrarPasos() {
+  $("pasosInstalar").innerHTML = esIOS
+    ? "<li>Tocá el botón <b>Compartir</b> (cuadrado con flecha) de Safari</li><li>Elegí <b>Agregar a inicio</b></li><li>Tocá <b>Agregar</b></li>"
+    : esCelular
+    ? "<li>Tocá los <b>tres puntos ⋮</b> de Chrome</li><li>Elegí <b>Instalar app</b> o <b>Agregar a la pantalla principal</b></li><li>Confirmá</li>"
+    : "<li>En Chrome o Edge, hacé clic en el ícono de <b>instalar</b> a la derecha de la barra de direcciones</li><li>O abrí el menú <b>⋮</b> y elegí <b>Instalar</b></li><li>Confirmá con <b>Instalar</b></li>";
+  $("instalar").classList.add("visible");
+}
+
+$("btnDescargar").onclick = async () => {
+  if (pedidoInstalar) {          // Chrome/Edge: abre la ventana "Instalar la app"
+    pedidoInstalar.prompt();
+    await pedidoInstalar.userChoice;
+    pedidoInstalar = null;
+    $("btnDescargar").classList.remove("visible");
+  } else {
+    mostrarPasos();              // iPhone u otros: explica los pasos
+  }
+};
+
+function avisoInstalar() {
+  if (yaInstalada()) return;
+  if (esIOS) $("btnDescargar").classList.add("visible");   // en iPhone el botón siempre está
+  if (esCelular && !leer("avisoVisto", false)) mostrarPasos();
+}
+$("btnEntendido").onclick = () => { $("instalar").classList.remove("visible"); guardar("avisoVisto", true); };
+
+$("btnHoy").onclick = () => { estado.semana = semanaDeHoy(); dibujar(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+// Inicio
+async function iniciar() {
+  const sel = $("categoria");
+  CONFIG.CATEGORIAS.forEach((c) => sel.add(new Option(c, c)));
+  estado.categoria = leer("categoria", CONFIG.CATEGORIAS[0]);
+  if (!CONFIG.CATEGORIAS.includes(estado.categoria)) estado.categoria = CONFIG.CATEGORIAS[0];
+  sel.value = estado.categoria;
+  sel.onchange = () => { estado.categoria = sel.value; guardar("categoria", sel.value); dibujar(); };
+  estado.semana = semanaDeHoy();
+
+  try {
+    if (CONFIG.URL_PLANILLA) {
+      const r = await fetch(CONFIG.URL_PLANILLA + (CONFIG.URL_PLANILLA.includes("?") ? "&" : "?") + "t=" + Date.now());
+      datos = leerCSV(await r.text());
+      guardar("copiaDatos", datos);          // copia para usar sin internet
+    } else {
+      datos = leerCSV(DATOS_EJEMPLO);
+    }
+  } catch (e) {
+    datos = leer("copiaDatos", []);           // sin conexión: usa lo último descargado
+  }
+  dibujar();
+  avisoInstalar();
+}
+iniciar();
+
+// Permite instalarla y abrirla sin conexión (solo funciona publicada en https)
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
