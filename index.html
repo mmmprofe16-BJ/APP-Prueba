@@ -113,6 +113,8 @@
   }
   .descargar.visible { display: flex; }
   .cargando { text-align: center; padding: 40px; color: var(--suave); }
+  .aviso { margin: 12px 16px 0; padding: 12px 14px; border-radius: 12px; background: #FFF4E5; border: 1px solid #F5C98B; color: #7A4B00; font-size: 14px; font-weight: 600; }
+  .aviso[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -130,6 +132,8 @@
 </header>
 
 <nav class="semanas" id="semanas"></nav>
+
+<div class="aviso" id="aviso" role="status" hidden></div>
 
 <main id="contenido"><div class="cargando">Cargando…</div></main>
 
@@ -371,13 +375,25 @@ async function iniciar() {
   try {
     if (CONFIG.URL_PLANILLA) {
       const r = await fetch(CONFIG.URL_PLANILLA + (CONFIG.URL_PLANILLA.includes("?") ? "&" : "?") + "t=" + Date.now());
-      datos = leerCSV(await r.text());
+      if (!r.ok) throw new Error("La planilla respondió " + r.status);
+      const texto = await r.text();
+      // Si la planilla se despublicó, Google puede devolver una página web en vez del CSV
+      const encabezado = (texto.split(/\r?\n/)[0] || "").toLowerCase();
+      if (!encabezado.includes("categoria") || !encabezado.includes("ejercicio")) throw new Error("La respuesta no es la planilla");
+      datos = leerCSV(texto);
       guardar("copiaDatos", datos);          // copia para usar sin internet
+      guardar("copiaFecha", Date.now());
     } else {
       datos = leerCSV(DATOS_EJEMPLO);
     }
   } catch (e) {
-    datos = leer("copiaDatos", []);           // sin conexión: usa lo último descargado
+    // Sin conexión o planilla con error: usa lo último descargado y avisa
+    datos = leer("copiaDatos", []);
+    const fecha = leer("copiaFecha", null);
+    $("aviso").textContent = fecha
+      ? `No se pudo actualizar la planilla. Estás viendo la versión guardada el ${new Date(fecha).toLocaleString("es", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}.`
+      : "No se pudo cargar la planilla. Revisá tu conexión o avisale a tu PF.";
+    $("aviso").hidden = false;
   }
   dibujar();
   avisoInstalar();
