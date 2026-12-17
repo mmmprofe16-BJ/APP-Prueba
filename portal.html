@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rendimiento</title>
+<style>
+  /* ====== COLORES: cambialos acá ====== */
+  :root {
+    --barra:   #0B0B0C;   /* negro de la barra */
+    --borde:   #26282D;
+    --texto:   #F2F2F3;
+    --suave:   #9A9CA3;
+    --acento:  #FF5500;   /* naranja (mismo que el informe) */
+    --menu:    #16171A;
+    --hover:   #22242A;
+    --fondo:   #1B1C1F;
+    --alto-barra: 56px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--fondo); color: var(--texto);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  /* ---- Barra superior ---- */
+  .barra {
+    height: var(--alto-barra); flex-shrink: 0;
+    background: var(--barra); border-bottom: 1px solid var(--borde);
+    display: flex; align-items: center; gap: 8px; padding: 0 16px;
+    position: relative; z-index: 20;
+  }
+  .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; margin-right: 16px; }
+  .marca img, .marca svg { height: 28px; width: auto; display: block; }
+  .marca span { font-size: 16px; font-weight: 700; letter-spacing: .2px; }
+
+  .separador { width: 1px; height: 24px; background: var(--borde); margin-right: 8px; }
+
+  /* ---- Menú Reportes ---- */
+  .menu { position: relative; }
+  .menu > button {
+    display: flex; align-items: center; gap: 6px;
+    background: none; border: 0; color: var(--texto); cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 600;
+    padding: 8px 12px; border-radius: 6px;
+  }
+  .menu > button:hover, .menu > button[aria-expanded="true"] { background: var(--hover); }
+  .menu > button svg { transition: transform .15s; }
+  .menu > button[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .lista {
+    position: absolute; top: calc(100% + 6px); left: 0; min-width: 260px;
+    background: var(--menu); border: 1px solid var(--borde); border-radius: 8px;
+    padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,.5);
+    display: none;
+  }
+  .lista.abierta { display: block; }
+  .lista a {
+    display: block; padding: 9px 12px; border-radius: 6px;
+    color: var(--texto); text-decoration: none; font-size: 14px;
+    border-left: 3px solid transparent;
+  }
+  .lista a small { display: block; color: var(--suave); font-size: 12px; margin-top: 2px; }
+  .lista a:hover, .lista a:focus-visible { background: var(--hover); outline: none; }
+  .lista a.actual { border-left-color: var(--acento); background: var(--hover); }
+
+  .titulo-actual { font-size: 14px; color: var(--suave); margin-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---- Derecha ---- */
+  .derecha { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .icono {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 6px;
+    color: var(--suave); text-decoration: none;
+  }
+  .icono:hover { background: var(--hover); color: var(--texto); }
+  .icono[hidden] { display: none; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--acento); color: #000;
+    display: grid; place-items: center; font-size: 13px; font-weight: 800; letter-spacing: .5px;
+    user-select: none;
+  }
+
+  /* ---- Contenido ---- */
+  main { flex: 1; position: relative; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--fondo); }
+  .bienvenida {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px;
+  }
+  .bienvenida h1 { font-size: 22px; margin-bottom: 8px; }
+  .bienvenida p { color: var(--suave); font-size: 14px; }
+  .bienvenida[hidden] { display: none; }
+
+  @media (max-width: 560px) {
+    .marca span, .titulo-actual, .separador { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="barra">
+  <a class="marca" href="#" title="Inicio">
+    <!-- LOGO: reemplazá este <svg> por <img src="logo.png" alt="Logo"> -->
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FF5500"/><path d="M8 22V10l8 7 8-7v12" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <span>Rendimiento</span>
+  </a>
+  <div class="separador"></div>
+
+  <div class="menu">
+    <button id="btnReportes" aria-haspopup="true" aria-expanded="false" aria-controls="lista">
+      Reportes
+      <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0l5 6 5-6z" fill="currentColor"/></svg>
+    </button>
+    <div class="lista" id="lista" role="menu"></div>
+  </div>
+  <span class="titulo-actual" id="tituloActual"></span>
+
+  <div class="derecha">
+    <a class="icono" id="nuevaPestana" target="_blank" rel="noopener" title="Abrir en una pestaña nueva (para imprimir o pantalla completa)" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+    </a>
+    <div class="avatar" title="Mariano Moreno">MM</div>
+  </div>
+</nav>
+
+<main>
+  <div class="bienvenida" id="bienvenida">
+    <div>
+      <h1>Rendimiento</h1>
+      <p>Elegí un reporte en el menú <b>Reportes</b>.</p>
+    </div>
+  </div>
+  <iframe id="visor" title="Reporte" hidden></iframe>
+</main>
+
+<script>
+/* =========================================================
+   REPORTES: para sumar un tablero, copiá el .html a esta
+   carpeta y agregá una línea acá.
+   - id:      corto, sin espacios (queda en el link: portal.html#id)
+   - nombre:  lo que se ve en el menú
+   - detalle: texto chico debajo (opcional)
+   - archivo: nombre del .html
+   ========================================================= */
+const REPORTES = [
+  { id: "informe-jugador", nombre: "Informe individual de jugador", detalle: "Ficha, Impect, GPS y conclusiones", archivo: "informe-jugador.html" },
+];
+
+const $ = (id) => document.getElementById(id);
+const lista = $("lista"), boton = $("btnReportes");
+
+// Arma el menú
+REPORTES.forEach((r) => {
+  const a = document.createElement("a");
+  a.href = "#" + r.id;
+  a.setAttribute("role", "menuitem");
+  a.dataset.id = r.id;
+  a.textContent = r.nombre;
+  if (r.detalle) { const s = document.createElement("small"); s.textContent = r.detalle; a.appendChild(s); }
+  lista.appendChild(a);
+});
+
+// Abrir / cerrar el menú
+function menu(abrir) {
+  lista.classList.toggle("abierta", abrir);
+  boton.setAttribute("aria-expanded", abrir);
+  if (abrir) (lista.querySelector(".actual") || lista.querySelector("a"))?.focus();
+}
+boton.onclick = () => menu(!lista.classList.contains("abierta"));
+document.addEventListener("click", (e) => { if (!e.target.closest(".menu")) menu(false); });
+document.addEventListener("keydown", (e) => {
+  if (!lista.classList.contains("abierta")) return;
+  const items = [...lista.querySelectorAll("a")], i = items.indexOf(document.activeElement);
+  if (e.key === "Escape") { menu(false); boton.focus(); }
+  if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+});
+lista.addEventListener("click", (e) => { if (e.target.closest("a")) menu(false); });
+
+// Muestra el reporte que indica el link (portal.html#id)
+function mostrar() {
+  const r = REPORTES.find((x) => x.id === location.hash.slice(1));
+  const visor = $("visor");
+  lista.querySelectorAll("a").forEach((a) => a.classList.toggle("actual", r && a.dataset.id === r.id));
+  $("bienvenida").hidden = !!r;
+  visor.hidden = !r;
+  $("nuevaPestana").hidden = !r;
+  $("tituloActual").textContent = r ? r.nombre : "";
+  document.title = r ? `${r.nombre} · Rendimiento` : "Rendimiento";
+  if (r) {
+    if (visor.getAttribute("src") !== r.archivo) visor.src = r.archivo;
+    $("nuevaPestana").href = r.archivo;
+  } else {
+    visor.removeAttribute("src");
+  }
+}
+window.addEventListener("hashchange", mostrar);
+mostrar();
+</script>
+</body>
+</html>
